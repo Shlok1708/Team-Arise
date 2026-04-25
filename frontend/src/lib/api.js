@@ -20,6 +20,11 @@ export const getHealth = (persona, aqi) =>
 export const sendChat = (session_id, message) =>
     axios.post(`${API}/chat`, { session_id, message }).then(r => r.data);
 
+export const getLocationAQI = (lat, lng) =>
+    axios.get(`${API}/aqi/location`, { params: { lat, lng } }).then(r => r.data);
+export const getCityAQI = (city) =>
+    axios.get(`${API}/aqi/by-city`, { params: { city } }).then(r => r.data);
+
 export const aqiColor = (aqi) => {
     if (aqi <= 50) return { key: "green", color: "#34D399", bg: "#D1FAE5", text: "#065F46", label: "Good" };
     if (aqi <= 100) return { key: "yellow", color: "#FACC15", bg: "#FEF9C3", text: "#854D0E", label: "Moderate" };

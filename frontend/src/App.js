@@ -12,6 +12,7 @@ import HealthRisk from "./components/HealthRisk";
 import CleanRoute from "./components/CleanRoute";
 import AuthorityDashboard from "./components/AuthorityDashboard";
 import ChatBot from "./components/ChatBot";
+import MyLocationCard from "./components/MyLocationCard";
 import { getCurrent, getSensors, getEvents, simulateSpike, clearEvents } from "./lib/api";
 
 function Dashboard() {
@@ -83,6 +84,9 @@ function Dashboard() {
                         last update {current ? new Date(current.timestamp).toLocaleTimeString() : "—"} · auto refresh 12s
                     </div>
                 </section>
+
+                {/* My Location AQI - real data hero strip */}
+                <MyLocationCard />
 
                 {/* Bento grid - row 1 */}
                 <section className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-12 gap-6 stagger-in">

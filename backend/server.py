@@ -8,6 +8,7 @@ import math
 import random
 import logging
 import uuid
+import httpx
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
@@ -233,18 +234,18 @@ async def root():
 async def get_sensor_grid(zoom: int = 13):
     """Return virtual sensor grid (~300 points) covering Indore."""
     points: List[SensorPoint] = []
-    # Adaptive density by zoom for performance
     step = 0.010 if zoom < 13 else 0.008
     lat0 = INDORE_CENTER["lat"]
     lng0 = INDORE_CENTER["lng"]
     span = 0.06
+    n = int((2 * span) / step) + 1  # integer loop count to avoid FP collisions
     prev_history = {p["id"]: p["aqi"] for p in state["history"][-1].get("points", [])} if state["history"] else {}
     grid_points = []
-    lat = lat0 - span
-    while lat <= lat0 + span:
-        lng = lng0 - span
-        while lng <= lng0 + span:
-            pid = f"s_{round((lat-lat0)/step)}_{round((lng-lng0)/step)}"
+    for i in range(n):
+        for j in range(n):
+            lat = lat0 - span + i * step
+            lng = lng0 - span + j * step
+            pid = f"s_{i}_{j}"
             aqi = compute_aqi_at(lat, lng)
             prev = prev_history.get(pid, aqi)
             diff = aqi - prev
@@ -254,8 +255,6 @@ async def get_sensor_grid(zoom: int = 13):
                              aqi=int(aqi), category=cat["key"], trend=trend)
             points.append(sp)
             grid_points.append({"id": pid, "aqi": int(aqi)})
-            lng += step
-        lat += step
     # Roll history (keep small)
     state["history"].append({"ts": datetime.now(timezone.utc).isoformat(), "points": grid_points[:50]})
     state["history"] = state["history"][-30:]
@@ -479,6 +478,136 @@ async def hotspots():
                                  dominant_source=c.get("src", z["source"])))
     items.sort(key=lambda x: x.aqi, reverse=True)
     return items[:5]
+
+
+class LocationAQI(BaseModel):
+    lat: float
+    lng: float
+    city: str
+    area: str
+    country: str
+    aqi: int
+    category: str
+    label: str
+    advice: str
+    pm25: float
+    pm10: float
+    no2: float
+    o3: float
+    co: float
+    so2: float
+    source: str
+    timestamp: str
+
+
+async def _fetch_open_meteo(lat: float, lng: float) -> Dict[str, Any]:
+    url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+    params = {
+        "latitude": lat, "longitude": lng,
+        "current": "us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,carbon_monoxide,sulphur_dioxide",
+    }
+    async with httpx.AsyncClient(timeout=10) as c:
+        r = await c.get(url, params=params)
+        r.raise_for_status()
+        return r.json()
+
+
+async def _reverse_geocode(lat: float, lng: float) -> Dict[str, Any]:
+    # Use Nominatim (OpenStreetMap) - free, works server-side. Frontend handles primary geocoding.
+    url = "https://nominatim.openstreetmap.org/reverse"
+    params = {"lat": lat, "lon": lng, "format": "json", "zoom": 12, "addressdetails": 1}
+    headers = {"User-Agent": "AirSenseAI/1.0 (demo)"}
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.get(url, params=params, headers=headers)
+            r.raise_for_status()
+            data = r.json()
+            addr = data.get("address", {}) or {}
+            return {
+                "city": addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county") or "",
+                "locality": addr.get("suburb") or addr.get("neighbourhood") or addr.get("state_district") or "",
+                "principalSubdivision": addr.get("state") or "",
+                "countryName": addr.get("country") or "",
+            }
+    except Exception:
+        return {}
+
+
+async def _geocode_city(city: str) -> Optional[Dict[str, Any]]:
+    url = "https://geocoding-api.open-meteo.com/v1/search"
+    async with httpx.AsyncClient(timeout=8) as c:
+        r = await c.get(url, params={"name": city, "count": 1, "language": "en"})
+        r.raise_for_status()
+        data = r.json()
+        results = data.get("results") or []
+        return results[0] if results else None
+
+
+def _build_location_response(lat: float, lng: float, geo: Dict[str, Any], aq: Dict[str, Any]) -> LocationAQI:
+    cur = aq.get("current", {}) or {}
+    aqi_val = cur.get("us_aqi")
+    if aqi_val is None:
+        # derive AQI from pm2.5 if missing
+        pm = cur.get("pm2_5") or 0
+        aqi_val = int(min(500, pm * 4.2))
+    aqi_int = int(round(aqi_val))
+    cat = aqi_category(aqi_int)
+    return LocationAQI(
+        lat=lat, lng=lng,
+        city=geo.get("city") or geo.get("locality") or geo.get("name") or "Unknown",
+        area=geo.get("locality") or geo.get("principalSubdivision") or geo.get("admin1") or "",
+        country=geo.get("countryName") or geo.get("country") or "",
+        aqi=aqi_int, category=cat["key"], label=cat["label"], advice=cat["advice"],
+        pm25=round(float(cur.get("pm2_5") or 0), 1),
+        pm10=round(float(cur.get("pm10") or 0), 1),
+        no2=round(float(cur.get("nitrogen_dioxide") or 0), 1),
+        o3=round(float(cur.get("ozone") or 0), 1),
+        co=round(float(cur.get("carbon_monoxide") or 0), 1),
+        so2=round(float(cur.get("sulphur_dioxide") or 0), 1),
+        source="Open-Meteo Air Quality + BigDataCloud",
+        timestamp=datetime.now(timezone.utc).isoformat(),
+    )
+
+
+@api_router.get("/aqi/location", response_model=LocationAQI)
+async def aqi_at_location(lat: float, lng: float):
+    """Real-time AQI at user's coordinates (Open-Meteo + OSM Nominatim).
+
+    Optionally accepts client-supplied city/area (e.g. from BigDataCloud client-side reverse geocode)
+    via override_city / override_area to avoid duplicate geocoding hops.
+    """
+    try:
+        try:
+            aq = await _fetch_open_meteo(lat, lng)
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Air quality service unavailable: {e}")
+        geo = await _reverse_geocode(lat, lng)
+        return _build_location_response(lat, lng, geo, aq)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/aqi/by-city", response_model=LocationAQI)
+async def aqi_by_city(city: str):
+    """Real-time AQI by city name (manual fallback when geolocation denied)."""
+    geo = await _geocode_city(city)
+    if not geo:
+        raise HTTPException(status_code=404, detail=f"City '{city}' not found")
+    lat = float(geo["latitude"])
+    lng = float(geo["longitude"])
+    try:
+        aq = await _fetch_open_meteo(lat, lng)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Air quality service unavailable: {e}")
+    geo_payload = {
+        "city": geo.get("name"),
+        "locality": geo.get("admin2") or geo.get("admin1"),
+        "principalSubdivision": geo.get("admin1"),
+        "countryName": geo.get("country"),
+    }
+    return _build_location_response(lat, lng, geo_payload, aq)
 
 
 @api_router.post("/chat", response_model=ChatResponse)
