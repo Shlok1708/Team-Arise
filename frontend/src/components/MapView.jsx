@@ -57,8 +57,8 @@ export default function MapView({ sensors = [], routes = [], focus }) {
                             </CircleMarker>
                         );
                     })}
-                    {routes.map((rt, i) => (
-                        <Polyline key={i}
+                    {routes.map((rt) => (
+                        <Polyline key={rt.name}
                             positions={rt.coords}
                             pathOptions={{
                                 color: rt.is_recommended ? "#10B981" : "#94A3B8",

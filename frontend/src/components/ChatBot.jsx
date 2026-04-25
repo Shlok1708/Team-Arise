@@ -5,8 +5,9 @@ import { sendChat } from "../lib/api";
 export default function ChatBot() {
     const [open, setOpen] = useState(false);
     const [sid, setSid] = useState(null);
+    const msgIdRef = useRef(2);
     const [messages, setMessages] = useState([
-        { role: "assistant", content: "Hi! I'm AirSense. Ask me about Indore's air quality, health advice, or what's causing today's pollution." }
+        { id: 1, role: "assistant", content: "Hi! I'm AirSense. Ask me about Indore's air quality, health advice, or what's causing today's pollution." }
     ]);
     const [input, setInput] = useState("");
     const [busy, setBusy] = useState(false);
@@ -14,18 +15,20 @@ export default function ChatBot() {
 
     useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, open]);
 
+    const nextId = () => ++msgIdRef.current;
+
     const send = async () => {
         const text = input.trim();
         if (!text || busy) return;
-        setMessages((m) => [...m, { role: "user", content: text }]);
+        setMessages((m) => [...m, { id: nextId(), role: "user", content: text }]);
         setInput("");
         setBusy(true);
         try {
             const data = await sendChat(sid, text);
             setSid(data.session_id);
-            setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
+            setMessages((m) => [...m, { id: nextId(), role: "assistant", content: data.reply }]);
         } catch (e) {
-            setMessages((m) => [...m, { role: "assistant", content: "Sorry, I'm having trouble reaching the server." }]);
+            setMessages((m) => [...m, { id: nextId(), role: "assistant", content: "Sorry, I'm having trouble reaching the server." }]);
         } finally {
             setBusy(false);
         }
@@ -62,8 +65,8 @@ export default function ChatBot() {
                         </button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                        {messages.map((m, i) => (
-                            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                        {messages.map((m) => (
+                            <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                                 <div className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap`}
                                      style={m.role === "user"
                                          ? { background: "#171717", color: "#fff", borderBottomRightRadius: 6 }

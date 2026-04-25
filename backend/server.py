@@ -576,6 +576,7 @@ async def aqi_at_location(lat: float, lng: float):
     Optionally accepts client-supplied city/area (e.g. from BigDataCloud client-side reverse geocode)
     via override_city / override_area to avoid duplicate geocoding hops.
     """
+    aq: Optional[Dict[str, Any]] = None
     try:
         try:
             aq = await _fetch_open_meteo(lat, lng)

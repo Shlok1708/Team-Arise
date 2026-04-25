@@ -29,8 +29,8 @@ function Dashboard() {
             setCurrent(c);
             setSensors(s);
             setEvents(e);
-        } catch (err) {
-            console.error("refresh failed", err);
+        } catch {
+            // silent: next interval retries
         }
     };
 

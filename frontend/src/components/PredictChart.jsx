@@ -49,8 +49,8 @@ export default function PredictChart({ tick }) {
             </div>
             {points.length > 0 && (
                 <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-                    {[0, Math.floor(points.length / 2), points.length - 1].map((i, k) => (
-                        <div key={k} className="rounded-lg py-2 px-3 bg-[color:var(--bone)] border-2 border-stone-200">
+                    {[0, Math.floor(points.length / 2), points.length - 1].map((i) => (
+                        <div key={`m${points[i].minute}`} className="rounded-lg py-2 px-3 bg-[color:var(--bone)] border-2 border-stone-200">
                             <div className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--muted)]">+{points[i].minute}m</div>
                             <div className="font-display font-bold text-lg leading-tight">{points[i].aqi}</div>
                         </div>

@@ -67,8 +67,8 @@ export default function HealthRisk({ aqi }) {
                     </div>
 
                     <ul className="mt-4 space-y-1.5">
-                        {data.advice.slice(0, 4).map((a, i) => (
-                            <li key={i} className="text-sm text-[color:var(--ink-2)] flex gap-2">
+                        {data.advice.slice(0, 4).map((a) => (
+                            <li key={a} className="text-sm text-[color:var(--ink-2)] flex gap-2">
                                 <Check size={14} className="shrink-0 mt-0.5" style={{ color: "var(--sage)" }} />
                                 <span>{a}</span>
                             </li>

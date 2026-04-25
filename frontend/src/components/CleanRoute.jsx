@@ -56,11 +56,11 @@ export default function CleanRoute({ onRoutes, onFocus }) {
             </button>
 
             <div className="mt-4 space-y-2">
-                {paths.map((p, i) => {
+                {paths.map((p) => {
                     const c = aqiColor(p.avg_aqi);
                     return (
-                        <div key={i} className="nb-card-flat p-3 flex items-center gap-3"
-                             data-testid={`route-option-${i}`}>
+                        <div key={p.name} className="nb-card-flat p-3 flex items-center gap-3"
+                             data-testid={`route-option-${p.name.replace(/\s+/g, '-').toLowerCase()}`}>
                             <div className="w-2 h-10 rounded-full"
                                  style={{ background: p.is_recommended ? "#10B981" : "#94A3B8" }} />
                             <div className="flex-1">
