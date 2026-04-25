@@ -24,6 +24,8 @@ export const getLocationAQI = (lat, lng) =>
     axios.get(`${API}/aqi/location`, { params: { lat, lng } }).then(r => r.data);
 export const getCityAQI = (city) =>
     axios.get(`${API}/aqi/by-city`, { params: { city } }).then(r => r.data);
+export const explainPoint = (lat, lng) =>
+    axios.get(`${API}/explain`, { params: { lat, lng } }).then(r => r.data);
 
 export const aqiColor = (aqi) => {
     if (aqi <= 50) return { key: "green", color: "#34D399", bg: "#D1FAE5", text: "#065F46", label: "Good" };

@@ -224,6 +224,23 @@ class HotspotItem(BaseModel):
     events_today: int
     dominant_source: str
 
+class ExplainResponse(BaseModel):
+    lat: float
+    lng: float
+    aqi: int
+    category: str
+    label: str
+    nearest_zone: str
+    zone_type: str
+    distance_km: float
+    causes: List[Dict[str, Any]]   # [{cause, confidence, reason}]
+    primary_cause: str
+    event_tag: str                  # Recurring | Temporary | Background
+    severity: str                   # low | moderate | high | severe
+    citizen_actions: List[str]
+    authority_actions: List[str]
+    disclaimer: str
+
 # ---------- Routes ----------
 @api_router.get("/")
 async def root():
@@ -478,6 +495,169 @@ async def hotspots():
                                  dominant_source=c.get("src", z["source"])))
     items.sort(key=lambda x: x.aqi, reverse=True)
     return items[:5]
+
+
+# ---------- Cause + Solution inference ----------
+SOLUTIONS = {
+    "traffic": {
+        "citizen": ["Use public transport or carpool now",
+                    "Avoid idling at signals; turn off engine",
+                    "Postpone outdoor commute by 60-90 minutes"],
+        "authority": ["Apply traffic diversion at congested junctions",
+                      "Activate signal optimisation for the corridor",
+                      "Run odd-even or HOV-lane policy on peak days"],
+    },
+    "industrial": {
+        "citizen": ["Keep windows closed; run a HEPA purifier",
+                    "Wear an N95 mask if you must go outdoors",
+                    "Report visible smoke stacks via municipal app"],
+        "authority": ["Dispatch pollution-control inspection team",
+                      "Audit emission norms and impose fine if breached",
+                      "Mandate scrubber/precipitator upgrades"],
+    },
+    "firecrackers": {
+        "citizen": ["Stay indoors during the event window",
+                    "Avoid lighting crackers; use light/laser shows",
+                    "Help children and elderly relocate temporarily"],
+        "authority": ["Enforce time-window restrictions on firecrackers",
+                      "Promote certified green crackers only",
+                      "Deploy mobile air-quality units near event venues"],
+    },
+    "garbage_burning": {
+        "citizen": ["Do not burn waste; segregate at source",
+                    "Report burning to the municipal hotline",
+                    "Compost organic waste at home"],
+        "authority": ["Penalise open waste burning under SWM rules",
+                      "Improve door-to-door collection frequency",
+                      "Set up community composting points"],
+    },
+    "dust_construction": {
+        "citizen": ["Avoid the area during peak construction hours",
+                    "Wear an N95 mask near sites",
+                    "Wash exposed skin and eyes after exposure"],
+        "authority": ["Mandate water sprinkling on roads and sites",
+                      "Cover construction materials and debris trucks",
+                      "Stop work for repeat violators"],
+    },
+    "cooking": {
+        "citizen": ["Use chimneys/exhausts while cooking",
+                    "Switch to LPG or induction where possible",
+                    "Cross-ventilate rooms after cooking"],
+        "authority": ["Subsidise clean fuel access in dense colonies",
+                      "Promote community kitchens with clean stoves"],
+    },
+    "highway_diesel": {
+        "citizen": ["Avoid jogging/cycling along highways",
+                    "Choose interior roads where possible"],
+        "authority": ["Enforce BS-VI compliance and emission checks",
+                      "Add roadside vegetation buffers"],
+    },
+    "background": {
+        "citizen": ["Limit prolonged outdoor exertion if sensitive",
+                    "Hydrate well; rinse face and eyes after outings"],
+        "authority": ["Strengthen regional clean-air action plan",
+                      "Increase green cover and urban forests"],
+    },
+}
+
+
+def _infer_causes(zone: Dict[str, Any], hour: int, aqi: int) -> List[Dict[str, Any]]:
+    """Rule-based cause attribution combining zone type, time of day and AQI."""
+    causes: List[Dict[str, Any]] = []
+    ztype = zone["type"]
+
+    if ztype == "industrial":
+        causes.append({"cause": "industrial",
+                       "confidence": 78 if aqi > 150 else 60,
+                       "reason": f"{zone['name']} is an industrial zone with continuous stack emissions."})
+    if ztype == "highway":
+        causes.append({"cause": "highway_diesel",
+                       "confidence": 72,
+                       "reason": "Sustained heavy-vehicle diesel exhaust on the corridor."})
+    if ztype in ("commercial", "heritage"):
+        if 7 <= hour <= 10:
+            causes.append({"cause": "traffic",
+                           "confidence": 82,
+                           "reason": "Morning rush-hour congestion drives PM and NO₂."})
+        elif 18 <= hour <= 21:
+            causes.append({"cause": "traffic",
+                           "confidence": 84,
+                           "reason": "Evening peak traffic + commercial activity."})
+    if ztype == "heritage" and (19 <= hour <= 23) and aqi > 160:
+        causes.append({"cause": "firecrackers",
+                       "confidence": 68,
+                       "reason": "Heritage/event zone after dusk with sharp AQI spike — likely firecrackers."})
+    if ztype == "residential":
+        if 5 <= hour <= 8 or 18 <= hour <= 21:
+            causes.append({"cause": "cooking",
+                           "confidence": 55,
+                           "reason": "Residential cooking peak adds to local PM2.5."})
+        if 22 <= hour or hour <= 4:
+            causes.append({"cause": "garbage_burning",
+                           "confidence": 60 if aqi > 130 else 40,
+                           "reason": "Late-night residential AQI rise often points to open waste burning."})
+    if ztype in ("commercial", "highway") and aqi > 170:
+        causes.append({"cause": "dust_construction",
+                       "confidence": 50,
+                       "reason": "High coarse-PM in busy zones often correlates with road/construction dust."})
+    if not causes:
+        causes.append({"cause": "background",
+                       "confidence": 45,
+                       "reason": "No dominant local source — regional background pollution."})
+    # Dedup keep highest confidence per cause
+    best: Dict[str, Dict[str, Any]] = {}
+    for c in causes:
+        k = c["cause"]
+        if k not in best or c["confidence"] > best[k]["confidence"]:
+            best[k] = c
+    return sorted(best.values(), key=lambda x: -x["confidence"])[:3]
+
+
+def _event_tag(zone_type: str, hour: int) -> str:
+    if zone_type == "heritage" and 19 <= hour <= 23:
+        return "Temporary Event Pollution"
+    if zone_type in ("commercial", "highway") and (7 <= hour <= 10 or 18 <= hour <= 21):
+        return "Recurring Traffic Pollution"
+    if zone_type == "industrial":
+        return "Recurring Industrial Pollution"
+    return "Background Pollution"
+
+
+def _severity(aqi: int) -> str:
+    if aqi <= 100:
+        return "low"
+    if aqi <= 150:
+        return "moderate"
+    if aqi <= 200:
+        return "high"
+    return "severe"
+
+
+@api_router.get("/explain", response_model=ExplainResponse)
+async def explain_point(lat: float, lng: float, hour: Optional[int] = None):
+    """Click-to-analyze: AQI + inferred causes + actionable solutions for any point."""
+    nearest = min(ZONES, key=lambda z: haversine_km(lat, lng, z["lat"], z["lng"]))
+    dist = haversine_km(lat, lng, nearest["lat"], nearest["lng"])
+    aqi_val = int(compute_aqi_at(lat, lng))
+    cat = aqi_category(aqi_val)
+    h = hour if hour is not None else datetime.now(timezone.utc).hour
+    # Convert to local IST hour for nicer rule matching (UTC+5:30 -> ignore minutes)
+    local_h = (h + 5) % 24
+    causes = _infer_causes(nearest, local_h, aqi_val)
+    primary = causes[0]["cause"]
+    sols = SOLUTIONS.get(primary, SOLUTIONS["background"])
+    return ExplainResponse(
+        lat=lat, lng=lng, aqi=aqi_val,
+        category=cat["key"], label=cat["label"],
+        nearest_zone=nearest["name"], zone_type=nearest["type"],
+        distance_km=round(dist, 2),
+        causes=causes, primary_cause=primary,
+        event_tag=_event_tag(nearest["type"], local_h),
+        severity=_severity(aqi_val),
+        citizen_actions=sols["citizen"],
+        authority_actions=sols["authority"],
+        disclaimer="AI-based inferred cause from zone, time of day, and AQI pattern. Not a measurement.",
+    )
 
 
 class LocationAQI(BaseModel):
