@@ -2,114 +2,153 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
+:root {
+    --bone: #FDFBF7;
+    --surface: #FFFFFF;
+    --ink: #171717;
+    --ink-2: #525252;
+    --muted: #A3A3A3;
+    --sage: #8BA888;
+    --sage-hover: #739070;
+    --sage-light: #DCE6DB;
+    --stone-200: #E7E5E4;
+    --stone-300: #D6D3D1;
+    --aqi-green: #34D399;
+    --aqi-yellow: #FACC15;
+    --aqi-orange: #FB923C;
+    --aqi-red: #F87171;
+    --aqi-purple: #C084FC;
+}
+
+html, body, #root {
+    height: 100%;
     margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
+    background: var(--bone);
+    color: var(--ink);
+    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+h1, h2, h3, h4, h5, .font-display {
+    font-family: 'Cabinet Grotesk', 'Satoshi', sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
 }
 
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
+        --background: 36 33% 98%;
+        --foreground: 0 0% 9%;
         --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
+        --card-foreground: 0 0% 9%;
         --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
+        --popover-foreground: 0 0% 9%;
+        --primary: 117 16% 60%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 36 20% 95%;
         --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
-        --accent-foreground: 0 0% 9%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
-        --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
+        --muted: 36 20% 95%;
+        --muted-foreground: 0 0% 32%;
+        --accent: 117 24% 88%;
+        --accent-foreground: 117 30% 22%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 30 6% 90%;
+        --input: 30 6% 90%;
+        --ring: 117 16% 60%;
+        --radius: 0.75rem;
     }
-    .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
-    }
+    * { @apply border-border; }
+    body { @apply bg-background text-foreground; }
 }
 
-@layer base {
-    * {
-        @apply border-border;
-    }
-    body {
-        @apply bg-background text-foreground;
-    }
+/* Neo-brutalist soft card */
+.nb-card {
+    background: var(--surface);
+    border: 2px solid var(--stone-200);
+    border-radius: 14px;
+    box-shadow: 4px 4px 0 var(--stone-200);
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.nb-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--stone-200);
+}
+.nb-card-flat {
+    background: var(--surface);
+    border: 2px solid var(--stone-200);
+    border-radius: 14px;
 }
 
-@layer base {
-    [data-debug-wrapper="true"] {
-        display: contents !important;
-    }
-
-    [data-debug-wrapper="true"] > * {
-        margin-left: inherit;
-        margin-right: inherit;
-        margin-top: inherit;
-        margin-bottom: inherit;
-        padding-left: inherit;
-        padding-right: inherit;
-        padding-top: inherit;
-        padding-bottom: inherit;
-        column-gap: inherit;
-        row-gap: inherit;
-        gap: inherit;
-        border-left-width: inherit;
-        border-right-width: inherit;
-        border-top-width: inherit;
-        border-bottom-width: inherit;
-        border-left-style: inherit;
-        border-right-style: inherit;
-        border-top-style: inherit;
-        border-bottom-style: inherit;
-        border-left-color: inherit;
-        border-right-color: inherit;
-        border-top-color: inherit;
-        border-bottom-color: inherit;
-    }
+.glass-nav {
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    background: rgba(253, 251, 247, 0.72);
+    border-bottom: 1px solid var(--stone-200);
 }
+
+/* AQI category chips */
+.aqi-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 12px;
+    border: 2px solid;
+}
+.aqi-green { background:#D1FAE5; border-color:#34D399; color:#065F46; }
+.aqi-yellow { background:#FEF9C3; border-color:#FACC15; color:#854D0E; }
+.aqi-orange { background:#FFEDD5; border-color:#FB923C; color:#9A3412; }
+.aqi-red { background:#FEE2E2; border-color:#F87171; color:#991B1B; }
+.aqi-purple { background:#F3E8FF; border-color:#C084FC; color:#5B21B6; }
+
+/* Custom Leaflet circle marker (DivIcon) */
+.aqi-marker {
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.18);
+    transition: transform 0.2s;
+}
+.aqi-marker:hover { transform: scale(1.25); z-index: 9999; }
+
+.leaflet-container {
+    font-family: 'Satoshi', sans-serif;
+    background: #f5f3ee;
+    border-radius: 12px;
+}
+
+.subtle-grid-bg {
+    background-image:
+        linear-gradient(to right, rgba(0,0,0,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+
+.stagger-in {
+    animation: staggerIn 0.5s ease-out both;
+}
+@keyframes staggerIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.pulse-ring {
+    animation: pulseRing 2.4s ease-out infinite;
+}
+@keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(248,113,113,0.55); }
+    70% { box-shadow: 0 0 0 14px rgba(248,113,113,0); }
+    100% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--stone-300); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
