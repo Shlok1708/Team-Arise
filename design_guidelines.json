@@ -1,0 +1,126 @@
+{
+  "theme": "light",
+  "archetype": "3 (Pastel & Soft) + Neo-Brutalist",
+  "domain": "Health, Environment Data, Analytics",
+  "mood": "Calm, Authoritative, Clear, Trustworthy",
+  "typography": {
+    "fonts": {
+      "heading": "Cabinet Grotesk",
+      "body": "Satoshi",
+      "mono": "JetBrains Mono"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-tight",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base font-normal leading-relaxed",
+      "small": "text-sm font-medium",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em]"
+    },
+    "rules": "Never center-align headings unless geometrically justified. Left-align dense data. Avoid Inter and default sans-serifs."
+  },
+  "colors": {
+    "background": {
+      "base": "#FDFBF7",
+      "surface": "#FFFFFF",
+      "glass": "rgba(255, 255, 255, 0.8)"
+    },
+    "text": {
+      "primary": "#171717",
+      "secondary": "#525252",
+      "muted": "#A3A3A3",
+      "inverse": "#FFFFFF"
+    },
+    "primary": {
+      "main": "#8BA888",
+      "hover": "#739070",
+      "light": "#DCE6DB"
+    },
+    "aqi_scale": {
+      "green": { "bg": "#D1FAE5", "border": "#34D399", "text": "#065F46" },
+      "yellow": { "bg": "#FEF9C3", "border": "#FACC15", "text": "#854D0E" },
+      "orange": { "bg": "#FFEDD5", "border": "#FB923C", "text": "#9A3412" },
+      "red": { "bg": "#FEE2E2", "border": "#F87171", "text": "#991B1B" },
+      "purple": { "bg": "#F3E8FF", "border": "#C084FC", "text": "#5B21B6" }
+    },
+    "rules": "Avoid purple-on-white AI generic aesthetics. Use Sage Green (#8BA888) as the primary/brand/AI interaction color. AQI colors must be clearly legible with pastel backgrounds and darker text for APCA compliance."
+  },
+  "layout": {
+    "spacing": "Generous spacing. p-6 or p-8 inside cards. gap-6 between grid items.",
+    "grid": {
+      "dashboard": "grid-cols-1 md:grid-cols-4 lg:grid-cols-12 gap-6",
+      "span_logic": "Main map: col-span-12 lg:col-span-8 row-span-2. Sidebar cards: col-span-12 lg:col-span-4."
+    },
+    "surfaces": {
+      "cards": "bg-white border-2 border-stone-200 rounded-xl shadow-[4px_4px_0px_rgba(231,229,228,1)] hover:-translate-y-1 hover:shadow-[6px_6px_0px_rgba(231,229,228,1)] transition-all",
+      "glass": "backdrop-blur-xl bg-white/70 border-b border-stone-200"
+    }
+  },
+  "components": {
+    "map": {
+      "style": "Clean light grayscale/positron map tiles to ensure colored AQI markers pop.",
+      "markers": "Circular markers with solid fill based on AQI category, 2px white border, soft drop shadow."
+    },
+    "ai_assistant": {
+      "style": "Floating pill or circular button bottom right. Sage green background, bone white icon. NO PURPLE GRADIENTS.",
+      "chat_window": "Neo-brutalist card, structured, clean typography, markdown supported."
+    },
+    "live_dashboard_card": {
+      "style": "Large typography for AQI number (e.g. text-6xl), corresponding pastel badge for category, subtle trend arrow."
+    },
+    "alerts": {
+      "style": "Sonner toasts with a thick left border matching the severity color. E.g. Red for severe spikes."
+    },
+    "sliders": {
+      "style": "What-If Simulation sliders must use standard Shadcn style, no bubbly soft styling, maintaining a technical feel."
+    },
+    "tabs": {
+      "style": "Health Persona tabs must be flat segmented controls, active state bg-stone-100."
+    }
+  },
+  "motion": {
+    "hover": "Subtle -translate-y-1 on cards. Crisp, fast transitions (0.15s ease-out).",
+    "map": "Smooth flyTo animations when switching zones.",
+    "alerts": "Slide in from right, staggered."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "usage": "2px stroke, sharp and clean."
+  },
+  "media": {
+    "background_texture": {
+      "url": "https://images.pexels.com/photos/34802055/pexels-photo-34802055.jpeg",
+      "description": "Pastel abstract wave gradient, use sparingly as header background overlay at 10-20% opacity."
+    },
+    "city_landmark": {
+      "url": "https://images.unsplash.com/photo-1754245647041-813e53a83ceb",
+      "description": "Indore architectural landmark. Use in the Authority Dashboard header or empty state."
+    },
+    "personas": {
+      "child": {
+        "url": "https://images.pexels.com/photos/11487243/pexels-photo-11487243.jpeg",
+        "description": "Child persona portrait for health risk section."
+      },
+      "adult": {
+        "url": "https://images.pexels.com/photos/31428202/pexels-photo-31428202.jpeg",
+        "description": "Adult persona portrait for health risk section."
+      },
+      "elderly": {
+        "url": "https://images.pexels.com/photos/8727581/pexels-photo-8727581.jpeg",
+        "description": "Elderly persona portrait for health risk section."
+      }
+    }
+  },
+  "testing": {
+    "rules": "All interactive elements MUST include data-testid attributes (kebab-case, role-based)."
+  },
+  "instructions_to_main_agent": [
+    "Use Leaflet (react-leaflet) with a light/positron basemap (e.g., CartoDB Positron) for the map interface.",
+    "Follow the AQI color scale strictly for all charts, markers, and badges.",
+    "Implement the bento grid using standard tailwind grid classes.",
+    "Use Shadcn UI components for Tables, Dialogs, Select, Tabs, and Sliders, but override their default shadows and borders to match the neo-brutalist pastel aesthetic (2px borders, hard offset shadows).",
+    "Use Recharts or Shadcn Charts for the AQI prediction line chart. Include a semi-transparent 'confidence band' (Area chart) around the line.",
+    "Include Cabinet Grotesk and Satoshi via Google Fonts or Fontshare CDN in the index.html."
+  ]
+}
