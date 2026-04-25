@@ -91,7 +91,7 @@ export default function MyLocationCard() {
     // Empty state (no data yet)
     if (!data && !loading) {
         return (
-            <div className="nb-card p-6 stagger-in" data-testid="my-location-card">
+            <div className="glass-card p-6 stagger-in" data-testid="my-location-card">
                 <div className="flex items-center gap-3 flex-wrap">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center"
                          style={{ background: "var(--sage-light)" }}>
@@ -144,7 +144,7 @@ export default function MyLocationCard() {
     // Loading state
     if (loading && !data) {
         return (
-            <div className="nb-card p-6 stagger-in" data-testid="my-location-loading">
+            <div className="glass-card p-6 stagger-in" data-testid="my-location-loading">
                 <div className="flex items-center gap-3">
                     <Loader2 size={22} className="animate-spin" style={{ color: "var(--sage)" }} />
                     <div>
@@ -162,7 +162,7 @@ export default function MyLocationCard() {
         .filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(", ");
 
     return (
-        <div className="nb-card p-6 stagger-in" data-testid="my-location-card">
+        <div className="glass-card p-6 stagger-in" data-testid="my-location-card">
             <div className="flex items-stretch gap-6 flex-wrap">
                 {/* Left: location + AQI big number */}
                 <div className="flex-1 min-w-[260px]">
@@ -177,8 +177,8 @@ export default function MyLocationCard() {
                         </div>
                     </div>
                     <div className="flex items-end gap-4 mt-2">
-                        <div className="font-display font-black leading-none"
-                             style={{ fontSize: "76px", color: c.text }}
+                        <div className="font-display font-black leading-none aqi-glow"
+                             style={{ fontSize: "76px", color: c.text, "--glow": `${c.color}55` }}
                              data-testid="my-location-aqi">{data.aqi}</div>
                         <div className="mb-3">
                             <span className={`aqi-chip aqi-${c.key}`} data-testid="my-location-category">{data.label}</span>

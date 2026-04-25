@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Polyline, Marker, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
-import { aqiColor, getZones } from "../lib/api";
+import { getZones } from "../lib/api";
 import HeatLayer from "./HeatLayer";
 import ClickAnalyzer from "./ClickAnalyzer";
-import { Layers, Flame, Circle, MousePointerClick } from "lucide-react";
+import SensorLayer from "./SensorLayer";
+import { Flame, Circle, MousePointerClick } from "lucide-react";
 
 const INDORE = [22.7196, 75.8577];
 
@@ -103,23 +104,7 @@ export default function MapView({ sensors = [], routes = [], focus }) {
                     />
                     <ZoomBucket onChange={setZoom} />
 
-                    {mode === "dots" && sensors.map((s) => {
-                        const c = aqiColor(s.aqi);
-                        return (
-                            <CircleMarker key={s.id}
-                                center={[s.lat, s.lng]}
-                                radius={6}
-                                pathOptions={{ color: "#fff", weight: 1.5, fillColor: c.color, fillOpacity: 0.85 }}>
-                                <Tooltip>
-                                    <div className="font-mono text-xs">
-                                        <div className="font-bold" style={{ color: c.text }}>AQI {s.aqi}</div>
-                                        <div>{c.label} · trend: {s.trend}</div>
-                                        <div className="opacity-60">click anywhere to analyse</div>
-                                    </div>
-                                </Tooltip>
-                            </CircleMarker>
-                        );
-                    })}
+                    {mode === "dots" && <SensorLayer sensors={sensors} />}
 
                     {mode === "heat" && (
                         <HeatLayer points={sensors} visible={true} max={250} />

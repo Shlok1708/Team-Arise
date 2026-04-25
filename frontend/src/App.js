@@ -64,7 +64,7 @@ function Dashboard() {
     const lastEvent = events[0] || null;
 
     return (
-        <div className="min-h-screen subtle-grid-bg">
+        <div className="min-h-screen mesh-bg">
             <Toaster position="top-right" richColors />
             <Header onSimulate={onSimulate} onClearAll={onClearAll} />
 

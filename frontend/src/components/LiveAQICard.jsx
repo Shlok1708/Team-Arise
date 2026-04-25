@@ -12,7 +12,8 @@ export default function LiveAQICard({ data }) {
                 <span className={`aqi-chip aqi-${c.key}`} data-testid="aqi-category-chip">{data.label}</span>
             </div>
             <div className="flex items-end gap-3 mt-2">
-                <div className="font-display font-black leading-none" style={{ fontSize: "84px", color: c.text }}
+                <div className="font-display font-black leading-none aqi-glow"
+                     style={{ fontSize: "84px", color: c.text, "--glow": `${c.color}55` }}
                      data-testid="aqi-value">{data.aqi}</div>
                 <div className="flex flex-col gap-1 mb-3">
                     <div className="flex items-center gap-1 text-sm font-bold"
